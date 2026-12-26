@@ -229,3 +229,6 @@ def track_order(order_id: str, user: User = Depends(get_current_user), db: Sessi
 @app.post("/api/orders/{order_id}/cancel")
 def cancel_order(order_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     return cancel_order_service(db, user, order_id)
+
+from mcp_server import mcp_router
+app.include_router(mcp_router)
