@@ -1,0 +1,24 @@
+﻿# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Builds & local databases
+dist/
+build/
+.next/
+*.db
+*.sqlite
+*.sqlite3
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db
