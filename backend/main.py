@@ -232,3 +232,27 @@ def cancel_order(order_id: str, user: User = Depends(get_current_user), db: Sess
 
 from mcp_server import mcp_router
 app.include_router(mcp_router)
+
+from fastapi.responses import FileResponse, StreamingResponse
+from agent import run_agent_stream
+
+
+class ChatRequest(BaseModel):
+    messages: List[dict]
+
+
+@app.post("/api/chat")
+def chat_endpoint(
+    req: ChatRequest,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    return StreamingResponse(
+        run_agent_stream(req.messages, db, user),
+        media_type="text/event-stream",
+    )
+
+
+@app.get("/")
+def serve_ui():
+    return FileResponse(BASE_DIR.parent / "web" / "index.html")
