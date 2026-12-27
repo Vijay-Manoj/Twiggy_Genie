@@ -304,6 +304,21 @@ def add_to_cart_service(db: Session, user: User, dish_id: str, quantity: int = 1
     if err:
         return {"error": err, "blocked": True}
 
+    # Single-restaurant cart guard
+    existing_cart_items = db.query(CartItem).filter(CartItem.user_id == user.id).all()
+    if existing_cart_items:
+        current_rest_id = existing_cart_items[0].dish.restaurant_id
+        if current_rest_id != restaurant.id:
+            current_rest_name = existing_cart_items[0].dish.restaurant.name
+            return {
+                "error": (
+                    f"BLOCKED (single-restaurant cart): Your cart already has items from "
+                    f"{current_rest_name} ({current_rest_id}). Remove them before adding from "
+                    f"{restaurant.name} ({restaurant.id})."
+                ),
+                "blocked": True,
+            }
+
     existing = (
         db.query(CartItem)
         .filter(CartItem.user_id == user.id, CartItem.dish_id == dish_id)
