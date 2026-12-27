@@ -72,15 +72,16 @@ def get_user_allergens(user: User) -> List[str]:
 
 
 def is_diet_compatible(user_diet: str, dish: Dish) -> bool:
-    diet = (user_diet or "nonveg").strip().lower()
+    diet = (user_diet or "").strip().lower()
+    if diet == "nonveg":
+        return True
     if diet == "jain":
         return bool(dish.jain_friendly)
-    if diet == "veg":
-        return dish.veg_type == "veg"
     if diet == "eggetarian":
         # Crucial dataset mapping: profile uses "eggetarian", dish uses "egg"
         return dish.veg_type in ("veg", "egg")
-    return True  # nonveg allows all
+    # Fail closed: "veg" and any unrecognized diet value are treated as veg
+    return dish.veg_type == "veg"
 
 
 def find_conflicting_allergens(user: User, dish: Dish) -> List[str]:
