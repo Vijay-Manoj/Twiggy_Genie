@@ -256,3 +256,16 @@ def chat_endpoint(
 @app.get("/")
 def serve_ui():
     return FileResponse(BASE_DIR.parent / "web" / "index.html")
+
+# Auto-seed database on first boot (essential for fresh cloud containers like Render)
+def _auto_seed():
+    from models import Restaurant, SessionLocal
+    from seed import seed
+    db = SessionLocal()
+    try:
+        if db.query(Restaurant).count() == 0:
+            seed()
+    finally:
+        db.close()
+
+_auto_seed()
