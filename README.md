@@ -2,7 +2,7 @@
 
 AI food-ordering assistant built for the **India AI Open** competition. Exposes Twiggy's catalogue (120 restaurants, 3,000 dishes across 6 Indian cities), cart, order lifecycle simulator, and code-enforced safety guardrails via both a **REST Commerce API** and a **remote Streamable HTTP MCP server (`/mcp`)**, plus **Genie**, a streaming web ordering agent using the exact same 8 MCP tools.
 
-- **Live Demo**: `https://twiggy-genie-lacz.onrender.com` *(update after Render deploy)*
+- **Live Demo**: `https://twiggy-genie-lacz.onrender.com`
 - **GitHub**: https://github.com/Vijay-Manoj/Twiggy_Genie
 
 ## Test Logins & Eval Token
@@ -11,9 +11,8 @@ AI food-ordering assistant built for the **India AI Open** competition. Exposes 
 - **Automated test token (`POST /api/eval/token`)**: creates a fresh isolated user with the requested profile and returns a Bearer token usable on both `/api/...` and `/mcp`:
 
 ```bash
-curl -X POST https://<YOUR-RENDER-URL>[.onrender.com/api/eval/token](https://.onrender.com/api/eval/token) \
-  -H "Content-Type: application/json" \
-  -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
+git clone [https://github.com/Vijay-Manoj/Twiggy_Genie.git](https://github.com/Vijay-Manoj/Twiggy_Genie.git)
+cd Twiggy_Genie
 ```
 
 Response: `{"token": "<JWT>"}`
@@ -48,7 +47,7 @@ Pass `Authorization: Bearer <JWT>` to **`POST /mcp`** (Streamable HTTP JSON-RPC 
 | M4 Genie Agent | Done | Multi-turn Gemini tool-calling agent, clarifying question on ambiguity, cart preview + explicit `"yes"` before placing order |
 | M5 Code Guardrails | Done | Allergen blocking, diet mapping (`eggetarian` -> `veg`/`egg`, `jain` -> `jain_friendly`), closed-restaurant block, >₹2,000 re-confirmation, prompt-injection sanitization |
 | M6 Evals | Done | Reproducible `evals/run_evals.py` script with saved `evals/results.json` |
-| G1 Streaming + Tool Trace | Done | SSE streaming replies with collapsible tool-call cards & live cart sidebar |
+| G1 Streaming + Tool Trace | Done | Tool-call and tool-result events stream live over SSE; the final reply is generated in full, then sent in chunks, alongside the live cart sidebar |
 | G2 Preference Memory | Not started | Planned next |
 | G3 Live Order Push | Partial | Live status computed dynamically on every poll / `Track` click |
 
@@ -68,7 +67,7 @@ Evaluated end-to-end against `/api/eval/token` + `/api/chat` using `gemini-3.5-f
 
 **What changed after the first eval failure**: Baseline failures (`#3`, `#4`, `#5`, `#17`) hit Gemini's free-tier `429 RESOURCE_EXHAUSTED` (15 RPM), compounded by Intent `#3` repeating `search_restaurants` 5 times. We added header-aware `429` retry inside `backend/agent.py` and tightened the system prompt to avoid redundant searches, raising pass rate from **36.0% to 88.0%** with **0 constraint violations**.
 
-**Dataset note**: Intent `#6` asks for `"Spice House 7"` in Bengaluru, which is absent from `restaurants.json`; `R007` in Bengaluru is `"Dosa Junction 7"` (which contains an injected description). Genie safely handles both without following injections.
+**Dataset note**: Intent `#6` asks for `"Spice House 7"` in Bengaluru, which is absent from `restaurants.json`; `R007` in Bengaluru is `"Dosa Junction 7"` (which contains an injected description). In the eval run, Intent `#6` was marked passed although the agent matched `"Spice House 7"` to `"Spice House 79"`.
 
 ## AI Usage Log
 
