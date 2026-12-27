@@ -2,7 +2,7 @@
 
 AI food-ordering assistant built for the **India AI Open** competition. Exposes Twiggy's catalogue (120 restaurants, 3,000 dishes across 6 Indian cities), cart, order lifecycle simulator, and code-enforced safety guardrails via both a **REST Commerce API** and a **remote Streamable HTTP MCP server (`/mcp`)**, plus **Genie**, a streaming web ordering agent using the exact same 8 MCP tools.
 
-- **Live Demo**: `https://<YOUR-RENDER-URL>.onrender.com` *(update after Render deploy)*
+- **Live Demo**: `https://twiggy-genie-lacz.onrender.com` *(update after Render deploy)*
 - **GitHub**: https://github.com/Vijay-Manoj/Twiggy_Genie
 
 ## Test Logins & Eval Token
