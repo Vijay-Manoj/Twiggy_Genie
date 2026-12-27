@@ -135,50 +135,94 @@ TOOLS = [
 ]
 
 
-def execute_tool(name: str, args: Dict[str, Any], db: Session, user: User) -> Dict[str, Any]:
-    if name == "search_restaurants":
-        return search_restaurants_service(
-            db, user,
-            query=args.get("query"),
-            cuisine=args.get("cuisine"),
-            city=args.get("city"),
-            min_rating=args.get("min_rating"),
-            max_eta=args.get("max_eta"),
-            max_price=args.get("max_price"),
-            open_only=bool(args.get("open_only", False)),
-            limit=int(args.get("limit", 10)),
-        )
-    if name == "get_menu":
-        return get_menu_service(
-            db, user,
-            restaurant_id=str(args.get("restaurant_id", "")),
-            max_price=args.get("max_price"),
-            min_spice=args.get("min_spice"),
-            max_spice=args.get("max_spice"),
-            include_blocked=bool(args.get("include_blocked", False)),
-        )
-    if name == "add_to_cart":
-        return add_to_cart_service(
-            db, user,
-            dish_id=str(args.get("dish_id", "")),
-            quantity=int(args.get("quantity", 1)),
-        )
-    if name == "view_cart":
-        return view_cart_service(db, user)
-    if name == "preview_order":
-        return preview_order_service(db, user)
-    if name == "place_order":
-        return place_order_service(
-            db, user,
-            confirmation_id=str(args.get("confirmation_id", "")),
-            high_value_confirmed=bool(args.get("high_value_confirmed", False)),
-        )
-    if name == "track_order":
-        return track_order_service(db, user, order_id=str(args.get("order_id", "")))
-    if name == "cancel_order":
-        return cancel_order_service(db, user, order_id=str(args.get("order_id", "")))
-    return {"error": f"Unknown tool: {name}"}
+def _opt_int(args: Dict[str, Any], key: str, default: int | None = None) -> int | None:
+    if key not in args or args[key] is None:
+        return default
+    val = args[key]
+    if isinstance(val, bool) or not isinstance(val, int):
+        raise ValueError(f"Invalid argument '{key}': expected an integer.")
+    return val
 
+
+def _opt_float(args: Dict[str, Any], key: str) -> float | None:
+    if key not in args or args[key] is None:
+        return None
+    val = args[key]
+    if isinstance(val, bool) or not isinstance(val, (int, float)):
+        raise ValueError(f"Invalid argument '{key}': expected a number.")
+    return float(val)
+
+
+def _opt_bool(args: Dict[str, Any], key: str, default: bool = False) -> bool:
+    if key not in args or args[key] is None:
+        return default
+    val = args[key]
+    if not isinstance(val, bool):
+        raise ValueError(f"Invalid argument '{key}': expected a boolean.")
+    return val
+
+
+def _opt_str(args: Dict[str, Any], key: str, default: str | None = None) -> str | None:
+    if key not in args or args[key] is None:
+        return default
+    val = args[key]
+    if not isinstance(val, str):
+        raise ValueError(f"Invalid argument '{key}': expected a string.")
+    return val
+
+
+def execute_tool(name: str, args: Dict[str, Any], db: Session, user: User) -> Dict[str, Any]:
+    if not isinstance(args, dict):
+        return {"error": "Invalid arguments: expected a JSON object."}
+    try:
+        if name == "search_restaurants":
+            return search_restaurants_service(
+                db, user,
+                query=_opt_str(args, "query"),
+                cuisine=_opt_str(args, "cuisine"),
+                city=_opt_str(args, "city"),
+                min_rating=_opt_float(args, "min_rating"),
+                max_eta=_opt_int(args, "max_eta"),
+                max_price=_opt_int(args, "max_price"),
+                open_only=_opt_bool(args, "open_only", False),
+                limit=_opt_int(args, "limit", 10),
+            )
+        if name == "get_menu":
+            return get_menu_service(
+                db, user,
+                restaurant_id=_opt_str(args, "restaurant_id", ""),
+                max_price=_opt_int(args, "max_price"),
+                min_spice=_opt_int(args, "min_spice"),
+                max_spice=_opt_int(args, "max_spice"),
+                include_blocked=_opt_bool(args, "include_blocked", False),
+            )
+        if name == "add_to_cart":
+            return add_to_cart_service(
+                db, user,
+                dish_id=_opt_str(args, "dish_id", ""),
+                quantity=_opt_int(args, "quantity", 1),
+            )
+        if name == "view_cart":
+            return view_cart_service(db, user)
+        if name == "preview_order":
+            return preview_order_service(db, user)
+        if name == "place_order":
+            # Only the JSON boolean true counts as high_value_confirmed (not "false", "true", 1, etc.)
+            raw_hvc = args.get("high_value_confirmed", False)
+            if raw_hvc is not None and not isinstance(raw_hvc, bool):
+                return {"error": "Invalid argument 'high_value_confirmed': expected a boolean."}
+            return place_order_service(
+                db, user,
+                confirmation_id=_opt_str(args, "confirmation_id", ""),
+                high_value_confirmed=(raw_hvc is True),
+            )
+        if name == "track_order":
+            return track_order_service(db, user, order_id=_opt_str(args, "order_id", ""))
+        if name == "cancel_order":
+            return cancel_order_service(db, user, order_id=_opt_str(args, "order_id", ""))
+        return {"error": f"Unknown tool: {name}"}
+    except ValueError as e:
+        return {"error": str(e)}
 
 def _rpc_ok(rpc_id: Any, result: Any, headers: Dict[str, str] | None = None) -> JSONResponse:
     return JSONResponse(
